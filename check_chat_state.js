@@ -1,0 +1,11 @@
+const fs = require('fs');
+const h = fs.readFileSync('index.html', 'utf8');
+const s = fs.readFileSync('server.js', 'utf8');
+const j = fs.readFileSync('script.js', 'utf8');
+const c = fs.readFileSync('styles.css', 'utf8');
+console.log('html chat page:', h.includes('page-chat'));
+console.log('html chat menu:', h.includes('data-page="chat"'));
+console.log('server chat sessions endpoint:', s.includes('/api/ai/chat/sessions'));
+console.log('server chat_messages table:', s.includes('chat_messages'));
+console.log('script chat funcs:', j.includes('sendChatMessage'));
+console.log('css chat styles:', c.includes('chat-container'));

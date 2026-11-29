@@ -1,0 +1,809 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="ADVision - Plataforma Premium de Análise e Gestão de Tráfego Pago Meta Ads">
+    <title>ADVision</title>
+    <link rel="icon" href="icone_alta_resolucao.png" type="image/png">
+    <link rel="stylesheet" href="styles.css">
+    <!-- Font for headings -->
+    <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+</head>
+<body>
+    <div class="layout-container">
+        <!-- Sidebar -->
+        <aside class="sidebar" id="sidebar">
+            <div class="sidebar-header">
+                <div class="sidebar-logo">AD<span>Vision</span></div>
+            </div>
+            
+            <nav class="sidebar-menu" id="sidebar-menu">
+                <a href="#" class="menu-item active" data-page="dashboard">
+                    <i>📊</i>
+                    <span>Dashboard</span>
+                </a>
+                <a href="#" class="menu-item" data-page="campaigns">
+                    <i>📈</i>
+                    <span>Campanhas</span>
+                </a>
+                <a href="#" class="menu-item" data-page="analytics">
+                    <i>📉</i>
+                    <span>Análises</span>
+                </a>
+                <a href="#" class="menu-item" data-page="chat">
+                    <i>💬</i>
+                    <span>Chat IA</span>
+                </a>
+                <a href="#" class="menu-item" data-page="reports">
+                    <i>📋</i>
+                    <span>Relatórios</span>
+                </a>
+                <a href="#" class="menu-item" data-page="settings">
+                    <i>⚙️</i>
+                    <span>Configurações</span>
+                </a>
+            </nav>
+            
+            <div class="sidebar-footer">
+                ADVision v2.0 &copy; 2025
+            </div>
+        </aside>
+
+        <!-- Main Content -->
+        <main class="main-content" id="main-content">
+            <!-- Dashboard Page -->
+            <section id="page-dashboard" class="page active">
+                <header>
+                    <div>
+                        <h1>Dashboard</h1>
+                        <p>Visão geral do desempenho das suas campanhas</p>
+                    </div>
+                    <div class="account-info">
+                        <select class="filter-select" id="account-selector" style="min-width: 200px; margin-right: var(--spacing-md);">
+                            <option value="">Carregando contas...</option>
+                        </select>
+                        <span class="connected-badge" id="connection-status">Conectado</span>
+                    </div>
+                </header>
+
+                <!-- KPI Cards -->
+                <div class="kpi-grid" id="kpi-grid">
+                    <div class="kpi-card">
+                        <div class="kpi-icon">💰</div>
+                        <div class="kpi-label">Investimento Total</div>
+                        <div class="card-value highlight" id="kpi-spend">R$ 0,00</div>
+                        <div class="card-subtext" id="kpi-spend-change">--% vs período anterior</div>
+                    </div>
+                    <div class="kpi-card">
+                        <div class="kpi-icon">👁️</div>
+                        <div class="kpi-label">Impressões</div>
+                        <div class="card-value" id="kpi-impressions">0</div>
+                        <div class="card-subtext" id="kpi-impressions-change">--% vs período anterior</div>
+                    </div>
+                    <div class="kpi-card">
+                        <div class="kpi-icon">👆</div>
+                        <div class="kpi-label">Cliques</div>
+                        <div class="card-value" id="kpi-clicks">0</div>
+                        <div class="card-subtext" id="kpi-clicks-change">--% vs período anterior</div>
+                    </div>
+                    <div class="kpi-card">
+                        <div class="kpi-icon">🎯</div>
+                        <div class="kpi-label">Alcance</div>
+                        <div class="card-value" id="kpi-reach">0</div>
+                        <div class="card-subtext" id="kpi-reach-change">--% vs período anterior</div>
+                    </div>
+                    <div class="kpi-card">
+                        <div class="kpi-icon">📊</div>
+                        <div class="kpi-label">CTR</div>
+                        <div class="card-value" id="kpi-ctr">0%</div>
+                        <div class="card-subtext" id="kpi-ctr-change">--% vs período anterior</div>
+                    </div>
+                    <div class="kpi-card">
+                        <div class="kpi-icon">💵</div>
+                        <div class="kpi-label">CPC</div>
+                        <div class="card-value" id="kpi-cpc">R$ 0,00</div>
+                        <div class="card-subtext" id="kpi-cpc-change">--% vs período anterior</div>
+                    </div>
+                    <div class="kpi-card">
+                        <div class="kpi-icon">📈</div>
+                        <div class="kpi-label">CPM</div>
+                        <div class="card-value" id="kpi-cpm">R$ 0,00</div>
+                        <div class="card-subtext" id="kpi-cpm-change">--% vs período anterior</div>
+                    </div>
+                    <div class="kpi-card">
+                        <div class="kpi-icon">✅</div>
+                        <div class="kpi-label">Conversões</div>
+                        <div class="card-value highlight" id="kpi-conversions">0</div>
+                        <div class="card-subtext" id="kpi-conversions-change">--% vs período anterior</div>
+                    </div>
+                </div>
+
+                <!-- Charts Section -->
+                <div class="charts-section">
+                    <div class="table-header">
+                        <h2 class="table-title">Desempenho das Campanhas</h2>
+                        <div class="table-controls">
+                            <select class="filter-select" id="period-selector">
+                                <option value="7d">Últimos 7 dias</option>
+                                <option value="30d">Últimos 30 dias</option>
+                                <option value="90d">Últimos 90 dias</option>
+                                <option value="maximum" selected>Máximo (todo histórico)</option>
+                                <option value="custom">Personalizado</option>
+                            </select>
+                        </div>
+                    </div>
+                    
+                    <div class="charts-grid">
+                        <div class="chart-container">
+                            <div class="chart-label">Investimento / Impressões / Cliques / Conversões</div>
+                            <div class="chart-bars" id="performance-chart"></div>
+                        </div>
+                        <div class="chart-container">
+                            <div class="chart-label">Distribuição de Investimento</div>
+                            <div class="chart-bars" id="spend-distribution-chart"></div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- ADVision AI — Análise Inteligente -->
+                <div class="ai-analysis-section" id="ai-analysis-section" style="display: none;">
+                    <div class="ai-analysis-header">
+                        <div class="ai-analysis-title-group">
+                            <div class="ai-analysis-icon">⚡</div>
+                            <div>
+                                <h2 class="ai-analysis-title">ADVision AI — Análise Inteligente</h2>
+                                <p class="ai-analysis-subtitle">Sua inteligência de tráfego pago analisando seus resultados e identificando oportunidades de crescimento</p>
+                            </div>
+                        </div>
+                        <div class="ai-analysis-controls">
+                            <div class="ai-analysis-meta" id="ai-analysis-meta">
+                                <span class="ai-meta-item"><strong>Conta:</strong> <span id="ai-meta-account">--</span></span>
+                                <span class="ai-meta-item"><strong>Período:</strong> <span id="ai-meta-period">--</span></span>
+                                <span class="ai-meta-item"><strong>Última atualização:</strong> <span id="ai-meta-updated">--</span></span>
+                            </div>
+                            <div class="ai-analysis-actions">
+                                <button class="btn-secondary" id="ai-refresh-btn" onclick="refreshAIAnalysis()">
+                                    <span>🔄</span> Atualizar Análise
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Loading State -->
+                    <div class="ai-analysis-loading" id="ai-analysis-loading" style="display: none;">
+                        <div class="ai-loading-spinner"></div>
+                        <p>Analisando suas campanhas com IA...</p>
+                        <div class="ai-loading-steps" id="ai-loading-steps"></div>
+                    </div>
+
+                    <!-- Error State -->
+                    <div class="ai-analysis-error" id="ai-analysis-error" style="display: none;">
+                        <div class="ai-error-icon">⚠️</div>
+                        <h3 id="ai-error-title">Não foi possível gerar a análise</h3>
+                        <p id="ai-error-message">Verifique sua conexão e credenciais NVIDIA</p>
+                        <div class="ai-error-actions">
+                            <button class="btn-submit" onclick="loadAIAnalysis()">Tentar Novamente</button>
+                            <button class="btn-secondary" onclick="openSettingsTab()">Configurar NVIDIA</button>
+                        </div>
+                    </div>
+
+                    <!-- Empty State -->
+                    <div class="ai-analysis-empty" id="ai-analysis-empty" style="display: none;">
+                        <div class="ai-empty-icon">📊</div>
+                        <h3>Nenhuma análise disponível</h3>
+                        <p>Clique em "Atualizar Análise" para gerar sua primeira análise inteligente</p>
+                        <button class="btn-submit" onclick="loadAIAnalysis()">Gerar Análise</button>
+                    </div>
+
+                    <!-- Analysis Content -->
+                    <div class="ai-analysis-content" id="ai-analysis-content" style="display: none;">
+                        <!-- A. Diagnóstico Geral -->
+                        <div class="ai-analysis-card">
+                            <div class="ai-card-header">
+                                <div class="ai-card-icon">🎯</div>
+                                <h3>Diagnóstico Geral</h3>
+                            </div>
+                            <div class="ai-card-body">
+                                <div class="ai-diagnosis-text" id="ai-diagnosis-general"></div>
+                            </div>
+                        </div>
+
+                        <!-- B. Pontos Positivos & C. Pontos Negativos -->
+                        <div class="ai-analysis-grid">
+                            <div class="ai-analysis-card positive">
+                                <div class="ai-card-header">
+                                    <div class="ai-card-icon">✅</div>
+                                    <h3>Pontos Positivos</h3>
+                                </div>
+                                <div class="ai-card-body">
+                                    <ul class="ai-points-list" id="ai-positive-points"></ul>
+                                </div>
+                            </div>
+
+                            <div class="ai-analysis-card negative">
+                                <div class="ai-card-header">
+                                    <div class="ai-card-icon">⚠️</div>
+                                    <h3>Pontos Negativos</h3>
+                                </div>
+                                <div class="ai-card-body">
+                                    <ul class="ai-points-list" id="ai-negative-points"></ul>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- D. Como Melhorar (Recomendações) -->
+                        <div class="ai-analysis-card">
+                            <div class="ai-card-header">
+                                <div class="ai-card-icon">💡</div>
+                                <h3>Como Melhorar — Recomendações</h3>
+                            </div>
+                            <div class="ai-card-body">
+                                <div class="ai-recommendations-list" id="ai-recommendations"></div>
+                            </div>
+                        </div>
+
+                        <!-- E. Ações Prioritárias -->
+                        <div class="ai-analysis-card">
+                            <div class="ai-card-header">
+                                <div class="ai-card-icon">🚀</div>
+                                <h3>Ações Prioritárias</h3>
+                            </div>
+                            <div class="ai-card-body">
+                                <div class="ai-priority-grid">
+                                    <div class="ai-priority-column high">
+                                        <h4>🔴 Alta Prioridade</h4>
+                                        <ul id="ai-priority-high"></ul>
+                                    </div>
+                                    <div class="ai-priority-column medium">
+                                        <h4>🟡 Média Prioridade</h4>
+                                        <ul id="ai-priority-medium"></ul>
+                                    </div>
+                                    <div class="ai-priority-column low">
+                                        <h4>🟢 Baixa Prioridade</h4>
+                                        <ul id="ai-priority-low"></ul>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- F. Análise Individual por Campanha -->
+                        <div class="ai-analysis-card">
+                            <div class="ai-card-header">
+                                <div class="ai-card-icon">🎯</div>
+                                <h3>Análise Individual das Campanhas</h3>
+                                <p class="ai-card-hint">Clique em uma campanha para expandir o diagnóstico detalhado</p>
+                            </div>
+                            <div class="ai-card-body">
+                                <div class="ai-campaigns-list" id="ai-campaigns-list"></div>
+                            </div>
+                        </div>
+
+                        <!-- Link para Conversa e Relatórios -->
+                        <div class="ai-analysis-footer">
+                            <button class="btn-submit" onclick="openChatWithContext()">
+                                <span>💬</span> Continuar na Conversa com IA
+                            </button>
+                            <button class="btn-secondary" onclick="navigateToReports()">
+                                <span>📋</span> Ver Relatório Completo
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Campaigns Table -->
+                <div class="table-container">
+                    <div class="table-header">
+                        <h2 class="table-title">Campanhas Recentes</h2>
+                        <div class="table-controls">
+                            <div class="table-stats">
+                                <div class="stat-item">
+                                    <span class="stat-label">Total</span>
+                                    <span class="stat-value" id="total-campaigns">0</span>
+                                </div>
+                                <div class="stat-item">
+                                    <span class="stat-label">Ativas</span>
+                                    <span class="stat-value" id="active-campaigns">0</span>
+                                </div>
+                            </div>
+                            <select class="filter-select">
+                                <option>Todas as campanhas</option>
+                                <option>Ativas</option>
+                                <option>Pausadas</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="table-wrapper">
+                        <table id="campaigns-table">
+                            <thead>
+                                <tr>
+                                    <th>Campanha</th>
+                                    <th>Impressões</th>
+                                    <th>Cliques</th>
+                                    <th>CTR</th>
+                                    <th>CPC</th>
+                                    <th>Investimento</th>
+                                    <th>Orçamento</th>
+                                    <th>Status</th>
+                                </tr>
+                            </thead>
+                            <tbody id="campaigns-table-body">
+                                <tr>
+                                    <td colspan="8" style="text-align: center; padding: var(--spacing-xl); color: var(--text-secondary);">
+                                        Nenhuma campanha encontrada
+                                    </td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Campanhas Page -->
+            <section id="page-campaigns" class="page">
+                <header>
+                    <div>
+                        <h1>Campanhas</h1>
+                        <p>Gerencie e monitore todas as suas campanhas ativas</p>
+                    </div>
+                    <div class="account-info">
+                        <select class="filter-select" id="account-selector-campaigns" style="min-width: 200px; margin-right: var(--spacing-md);">
+                            <option value="">Carregando contas...</option>
+                        </select>
+                        <span class="connected-badge" id="connection-status-campaigns">Conectado</span>
+                    </div>
+                </header>
+
+                <div class="card">
+                    <div class="card-header">
+                        <h2 class="card-title">Todas as Campanhas</h2>
+                        <div class="table-controls">
+                            <select class="filter-select" id="period-selector-campaigns">
+                                <option value="7d">Últimos 7 dias</option>
+                                <option value="30d">Últimos 30 dias</option>
+                                <option value="90d">Últimos 90 dias</option>
+                                <option value="maximum" selected>Máximo (todo histórico)</option>
+                                <option value="custom">Personalizado</option>
+                            </select>
+                            <select class="filter-select">
+                                <option>Todas</option>
+                                <option>Ativas</option>
+                                <option>Pausadas</option>
+                                <option>Arquivadas</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="table-wrapper">
+                        <table id="all-campaigns-table">
+                            <thead>
+                                <tr>
+                                    <th>Nome</th>
+                                    <th>Conta</th>
+                                    <th>Objetivo</th>
+                                    <th>Impressões</th>
+                                    <th>Cliques</th>
+                                    <th>CTR</th>
+                                    <th>CPC</th>
+                                    <th>Investimento</th>
+                                    <th>Orçamento</th>
+                                    <th>Status</th>
+                                </tr>
+                            </thead>
+                            <tbody id="all-campaigns-table-body">
+                                <tr>
+                                    <td colspan="10" style="text-align: center; padding: var(--spacing-xl); color: var(--text-secondary);">
+                                        Nenhuma campanha encontrada
+                                    </td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Análises Page -->
+            <section id="page-analytics" class="page">
+                <header>
+                    <div>
+                        <h1>Análises</h1>
+                        <p>Insights detalhados sobre o desempenho dos seus anúncios</p>
+                    </div>
+                    <div class="account-info" style="display: flex; align-items: center; gap: var(--spacing-md);">
+                        <select class="filter-select" id="account-selector-analytics" style="min-width: 200px;">
+                            <option value="">Carregando contas...</option>
+                        </select>
+                        <button class="btn-submit" id="generate-ai-analysis-btn" style="display: none; gap: var(--spacing-sm);">
+                            <span>⚡</span>
+                            <span>Gerar Análise com IA</span>
+                        </button>
+                    </div>
+                </header>
+
+                <div class="kpi-grid" id="analytics-kpi-grid">
+                    <div class="kpi-card">
+                        <div class="kpi-icon">🎯</div>
+                        <div class="kpi-label">CPA</div>
+                        <div class="card-value" id="analytics-cpa">R$ 0,00</div>
+                        <div class="card-subtext">Custo por Aquisição</div>
+                    </div>
+                    <div class="kpi-card">
+                        <div class="kpi-icon">💰</div>
+                        <div class="kpi-label">ROAS</div>
+                        <div class="card-value highlight" id="analytics-roas">0.00x</div>
+                        <div class="card-subtext">Retorno sobre Investimento</div>
+                    </div>
+                    <div class="kpi-card">
+                        <div class="kpi-icon">📊</div>
+                        <div class="kpi-label">Frequência</div>
+                        <div class="card-value" id="analytics-frequency">0.00</div>
+                        <div class="card-subtext">Média por usuário</div>
+                    </div>
+                    <div class="kpi-card">
+                        <div class="kpi-icon">⚡</div>
+                        <div class="kpi-label">Eficiência</div>
+                        <div class="card-value highlight" id="analytics-efficiency">0%</div>
+                        <div class="card-subtext">Score geral</div>
+                    </div>
+                </div>
+
+                <div class="charts-section">
+                    <div class="table-header">
+                        <h2 class="table-title">Análise de Tendência</h2>
+                        <div class="table-controls">
+                            <select class="filter-select" id="period-selector-analytics">
+                                <option value="7d">Últimos 7 dias</option>
+                                <option value="30d">Últimos 30 dias</option>
+                                <option value="90d">Últimos 90 dias</option>
+                                <option value="maximum" selected>Máximo (todo histórico)</option>
+                                <option value="custom">Personalizado</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="charts-grid">
+                        <div class="chart-container">
+                            <div class="chart-label">Evolução do Investimento vs Conversões</div>
+                            <div class="chart-bars" id="trend-chart"></div>
+                        </div>
+                        <div class="chart-container">
+                            <div class="chart-label">Eficiência por Campanha</div>
+                            <div class="chart-bars" id="efficiency-chart"></div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="table-container">
+                    <div class="table-header">
+                        <h2 class="table-title">Top Anúncios por Performance</h2>
+                    </div>
+                    <div class="table-wrapper">
+                        <table id="top-ads-table">
+                            <thead>
+                                <tr>
+                                    <th>Anúncio</th>
+                                    <th>Campanha</th>
+                                    <th>Impressões</th>
+                                    <th>Cliques</th>
+                                    <th>CTR</th>
+                                    <th>CPC</th>
+                                    <th>Conversões</th>
+                                    <th>CPA</th>
+                                </tr>
+                            </thead>
+                            <tbody id="top-ads-table-body">
+                                <tr>
+                                    <td colspan="8" style="text-align: center; padding: var(--spacing-xl); color: var(--text-secondary);">
+                                        Nenhum anúncio encontrado
+                                    </td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Chat IA Page -->
+            <section id="page-chat" class="page">
+                <header>
+                    <div>
+                        <h1>Chat com IA</h1>
+                        <p>Converse com a IA sobre suas métricas e campanhas Meta Ads</p>
+                    </div>
+                    <div class="account-info" style="display: flex; align-items: center; gap: var(--spacing-md);">
+                        <select class="filter-select" id="chat-account-selector" style="min-width: 200px;">
+                            <option value="">Carregando contas...</option>
+                        </select>
+                        <button class="btn-submit" id="chat-new-session-btn" style="display: inline-flex; gap: var(--spacing-sm);">
+                            <span>➕</span>
+                            <span>Nova Conversa</span>
+                        </button>
+                    </div>
+                </header>
+
+                <div class="chat-container">
+                    <div class="chat-sidebar" id="chat-sidebar">
+                        <div class="chat-sessions-header">
+                            <h3>Conversas</h3>
+                        </div>
+                        <div class="chat-sessions-list" id="chat-sessions-list">
+                            <div class="empty-state" style="padding: var(--spacing-lg);">
+                                <div class="empty-state-icon">💬</div>
+                                <p>Nenhuma conversa iniciada</p>
+                                <button class="btn-submit" onclick="startNewChat()" style="margin-top: var(--spacing-md); width: 100%;">Iniciar Nova Conversa</button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="chat-main" id="chat-main">
+                        <div class="chat-welcome" id="chat-welcome">
+                            <div class="welcome-icon">🤖</div>
+                            <h2>ADVision AI Assistant</h2>
+                            <p>Selecione uma conta e inicie uma conversa para analisar suas métricas Meta Ads</p>
+                            <div class="welcome-suggestions">
+                                <h4>Sugestões:</h4>
+                                <div class="suggestion-chips">
+                                    <button class="suggestion-chip" data-prompt="Qual é o resumo geral da performance da conta?">📊 Resumo Geral</button>
+                                    <button class="suggestion-chip" data-prompt="Quais campanhas estão com melhor ROAS?">🏆 Melhores Campanhas</button>
+                                    <button class="suggestion-chip" data-prompt="Onde estou gastando mais sem retorno?">💸 Gasto Ineficiente</button>
+                                    <button class="suggestion-chip" data-prompt="Quais anúncios têm maior CTR?">🎯 Top Anúncios</button>
+                                    <button class="suggestion-chip" data-prompt="Qual a tendência de CPA nos últimos 30 dias?">📈 Tendência CPA</button>
+                                    <button class="suggestion-chip" data-prompt="Recomende otimizações para melhorar ROAS">⚡ Otimizações</button>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="chat-session" id="chat-session" style="display: none;">
+                            <div class="chat-messages" id="chat-messages"></div>
+                            <div class="chat-typing-indicator" id="chat-typing" style="display: none;">
+                                <div class="typing-dots"><span></span><span></span><span></span></div>
+                                <span>IA analisando suas métricas...</span>
+                            </div>
+                            <div class="chat-input-area">
+                                <div class="chat-input-wrapper">
+                                    <textarea id="chat-input" placeholder="Pergunte sobre suas métricas, campanhas, anúncios..." rows="1"></textarea>
+                                    <button class="chat-send-btn" id="chat-send-btn" aria-label="Enviar">
+                                        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                            <line x1="22" y1="2" x2="11" y2="13"></line>
+                                            <polygon points="22 2 15 22 11 13 2 9 22 2"></polygon>
+                                        </svg>
+                                    </button>
+                                </div>
+                                <div class="chat-input-hint">Pressione Enter para enviar, Shift+Enter para nova linha</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Relatórios Page -->
+            <section id="page-reports" class="page">
+                <header>
+                    <div>
+                        <h1>Relatórios</h1>
+                        <p>Histórico e exportação dos seus relatórios de performance</p>
+                    </div>
+                </header>
+
+                <div class="card">
+                    <div class="card-header">
+                        <h2 class="card-title">Gerar Novo Relatório</h2>
+                    </div>
+                    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: var(--spacing-lg);">
+                        <div class="form-group">
+                            <label class="form-label">Período</label>
+                            <select class="form-input" id="report-period">
+                                <option value="daily">Diário</option>
+                                <option value="weekly" selected>Semanal</option>
+                                <option value="monthly">Mensal</option>
+                                <option value="custom">Personalizado</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">Conta</label>
+                            <select class="form-input" id="report-account">
+                                <option value="all">Todas as contas</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">Formato</label>
+                            <select class="form-input" id="report-format">
+                                <option value="pdf">PDF</option>
+                                <option value="excel">Excel</option>
+                                <option value="csv">CSV</option>
+                            </select>
+                        </div>
+                    </div>
+                    <button class="btn-submit" id="generate-report-btn" style="width: auto; max-width: 200px;">Gerar Relatório</button>
+                </div>
+
+                <div class="table-container" style="margin-top: var(--spacing-xl);">
+                    <div class="table-header">
+                        <h2 class="table-title">Histórico de Relatórios</h2>
+                    </div>
+                    <div class="table-wrapper">
+                        <table id="reports-table">
+                            <thead>
+                                <tr>
+                                    <th>Nome</th>
+                                    <th>Período</th>
+                                    <th>Conta</th>
+                                    <th>Formato</th>
+                                    <th>Data de Geração</th>
+                                    <th>Ações</th>
+                                </tr>
+                            </thead>
+                            <tbody id="reports-table-body">
+                                <tr>
+                                    <td colspan="6" style="text-align: center; padding: var(--spacing-xl); color: var(--text-secondary);">
+                                        Nenhum relatório gerado ainda
+                                    </td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Configurações Page -->
+            <section id="page-settings" class="page">
+                <header>
+                    <div>
+                        <h1>Configurações</h1>
+                        <p>Gerencie suas preferências, integrações e credenciais</p>
+                    </div>
+                </header>
+
+                <div class="card">
+                    <div class="card-header">
+                        <h2 class="card-title">Integração Meta Ads</h2>
+                    </div>
+                    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: var(--spacing-lg);">
+                        <div class="form-group">
+                            <label class="form-label">Access Token <span style="color: var(--neon-green);">*</span></label>
+                            <input type="password" class="form-input" id="settings-access-token" placeholder="EAAG...">
+                            <p class="form-hint">Token com permissões: ads_read, ads_management, business_management</p>
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">App ID</label>
+                            <input type="text" class="form-input" id="settings-app-id" placeholder="1234567890">
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">Account ID</label>
+                            <input type="text" class="form-input" id="settings-account-id" placeholder="act_1234567890">
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">Nome da Conexão</label>
+                            <input type="text" class="form-input" id="settings-cred-name" placeholder="Minha Conta Principal">
+                        </div>
+                    </div>
+                    <button class="btn-submit" id="save-settings-btn" style="width: auto; max-width: 200px; margin-top: var(--spacing-lg);">Salvar Configurações</button>
+                </div>
+
+                <!-- NVIDIA AI Configuration -->
+                <div class="card" style="margin-top: var(--spacing-xl);">
+                    <div class="card-header">
+                        <h2 class="card-title" style="display: flex; align-items: center; gap: var(--spacing-sm);">
+                            <span style="background: var(--gradient-purple); -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text;">⚡</span>
+                            ADVision AI — NVIDIA API
+                        </h2>
+                    </div>
+                    <p style="color: var(--text-secondary); margin-bottom: var(--spacing-lg); font-size: 0.9rem;">
+                        Configure a API da NVIDIA para ativar a análise inteligente multi-agente. A chave fica armazenada apenas no servidor.
+                    </p>
+                    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: var(--spacing-lg);">
+                        <div class="form-group">
+                            <label class="form-label">API Key NVIDIA <span style="color: var(--neon-green);">*</span></label>
+                            <input type="password" class="form-input" id="settings-nvidia-api-key" placeholder="nvapi-...">
+                            <p class="form-hint">Obtenha sua chave em <a href="https://build.nvidia.com" target="_blank" style="color: var(--purple-primary);">build.nvidia.com</a></p>
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">API ID (Organization/Project) <span style="color: var(--text-secondary); font-weight: normal;">(Opcional)</span></label>
+                            <input type="text" class="form-input" id="settings-nvidia-api-id" placeholder="org-xxxx ou project-xxxx">
+                            <p class="form-hint">ID da organização/projeto NVIDIA (se aplicável)</p>
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">Modelo</label>
+                            <select class="form-input" id="settings-nvidia-model">
+                                <option value="nvidia/nemotron-3-ultra-550b-a55b">Nemotron 3 Ultra (Recomendado)</option>
+                                <option value="nvidia/nemotron-3.5-super-vl-120b-a12b">Nemotron 3.5 Super VL 120B</option>
+                                <option value="nvidia/nemotron-3.5-lightning-30b-a3b">Nemotron 3.5 Lightning 30B</option>
+                                <option value="mistralai/mistral-large-4-1t-a52b">Mistral Large 4</option>
+                                <option value="google/gemma-3-12b-it">Gemma 3 12B IT</option>
+                                <option value="z-ai/glm-5.3-flash">GLM 5.3 Flash</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">Nome da Conexão</label>
+                            <input type="text" class="form-input" id="settings-nvidia-name" placeholder="NVIDIA AI Principal">
+                        </div>
+                    </div>
+                    <button class="btn-submit" id="save-nvidia-settings-btn" style="width: auto; max-width: 200px; margin-top: var(--spacing-lg);">Salvar Configuração NVIDIA</button>
+                    
+                    <div id="nvidia-connection-status" style="margin-top: var(--spacing-lg); padding: var(--spacing-md); border-radius: var(--radius-md); display: none;">
+                        <div style="display: flex; align-items: center; gap: var(--spacing-sm);">
+                            <span id="nvidia-status-icon"></span>
+                            <span id="nvidia-status-text"></span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="card" style="margin-top: var(--spacing-xl);">
+                    <div class="card-header">
+                        <h2 class="card-title">Preferências</h2>
+                    </div>
+                    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: var(--spacing-lg);">
+                        <div class="form-group">
+                            <label class="form-label">Moeda Padrão</label>
+                            <select class="form-input" id="settings-currency">
+                                <option value="BRL">Real Brasileiro (BRL)</option>
+                                <option value="USD">Dólar Americano (USD)</option>
+                                <option value="EUR">Euro (EUR)</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">Fuso Horário</label>
+                            <select class="form-input" id="settings-timezone">
+                                <option value="America/Sao_Paulo">Brasília (UTC-3)</option>
+                                <option value="America/New_York">Nova York (UTC-5)</option>
+                                <option value="UTC">UTC</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">Período Padrão</label>
+                            <select class="form-input" id="settings-default-period">
+                                <option value="7d">Últimos 7 dias</option>
+                                <option value="30d" selected>Últimos 30 dias</option>
+                                <option value="90d">Últimos 90 dias</option>
+                            </select>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="card" style="margin-top: var(--spacing-xl);">
+                    <div class="card-header">
+                        <h2 class="card-title">Credenciais Salvas</h2>
+                    </div>
+                    <div id="saved-credentials-list"></div>
+                </div>
+            </section>
+        </main>
+    </div>
+
+    <!-- Modal de Credenciais (mantido para compatibilidade) -->
+    <div class="modal-overlay" id="credentials-modal">
+        <div class="modal">
+            <div class="modal-header">
+                <h2 class="modal-title">Conectar Meta Ads</h2>
+                <button class="close-modal" id="close-modal">&times;</button>
+            </div>
+            
+            <form id="credentials-form">
+                <div class="form-group">
+                    <label class="form-label">Access Token <span style="color: var(--neon-green);">*</span></label>
+                    <input type="password" class="form-input" id="access-token" placeholder="EAAG..." required>
+                    <p class="form-hint">Token com permissões: ads_read, ads_management, business_management</p>
+                </div>
+                
+                <div class="form-row">
+                    <div class="form-group">
+                        <label class="form-label">App ID</label>
+                        <input type="text" class="form-input" id="app-id" placeholder="1234567890">
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Account ID (opcional)</label>
+                        <input type="text" class="form-input" id="account-id" placeholder="act_1234567890">
+                    </div>
+                </div>
+                
+                <div class="form-group">
+                    <label class="form-label">Nome da Credencial</label>
+                    <input type="text" class="form-input" id="cred-name" placeholder="Minha Conta Principal">
+                </div>
+                
+                <button type="submit" class="btn-submit" id="submit-credentials">Enviar Credenciais</button>
+            </form>
+        </div>
+    </div>
+
+    <script src="script.js"></script>
+</body>
+</html>
