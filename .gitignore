@@ -1,5 +1,33 @@
+# Dependencies
 node_modules/
+
+# Database (contains secrets — NEVER commit)
 advision.db
-*.log
+*.db
+*.db.backup
+*.db.backup.*
+*.sqlite
+*.sqlite3
+
+# Environment & secrets
 .env
+.env.*
+!.env.example
+
+# Logs
+*.log
+logs/
+
+# OS / Editor
 .DS_Store
+Thumbs.db
+.idea/
+.vscode/
+
+# Build & coverage (fases futuras)
+dist/
+build/
+coverage/
+
+# OpenCode session artifacts
+.slim/
