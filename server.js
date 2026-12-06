@@ -1,7 +1,15 @@
+require('dotenv').config();
+
 const express = require('express');
 const cors = require('cors');
 const path = require('path');
+const helmet = require('helmet');
 const Database = require('better-sqlite3');
+
+const { requireAuth } = require('./backend/middleware/auth');
+const { globalLimiter, authLimiter, aiLimiter } = require('./backend/middleware/rateLimit');
+const authRoutes = require('./backend/routes/auth');
+const { encryptSecret, decryptSecret, hasEncryptionKey, encryptLegacySecrets } = require('./backend/utils/crypto');
 
 const app = express();
 const PORT = process.env.PORT || 3000;
@@ -128,37 +136,92 @@ db.exec(`CREATE INDEX IF NOT EXISTS idx_ai_reports_execution ON ai_reports(execu
 db.exec(`CREATE INDEX IF NOT EXISTS idx_ai_reports_account ON ai_reports(user_account_id);`);
 
 // Middleware
-app.use(cors());
-app.use(express.json());
+app.set('db', db);
+
+app.use(helmet({ contentSecurityPolicy: false })); // CSP off: SPA usa handlers inline (revisitar na Fase 05)
+
+// CORS restrito por allowlist (FRONTEND_ORIGIN no .env, separado por vírgula).
+// Conveniência dev: localhost/127.0.0.1 sempre permitidos; outras origens exigem allowlist.
+const allowedOrigins = (process.env.FRONTEND_ORIGIN || 'http://localhost:3000,http://127.0.0.1:3000')
+    .split(',').map(s => s.trim()).filter(Boolean);
+
+app.use(cors({
+    origin(origin, cb) {
+        if (!origin) return cb(null, true); // curl / server-to-server
+        if (allowedOrigins.includes(origin)) return cb(null, true);
+        try {
+            const { hostname } = new URL(origin);
+            if (hostname === 'localhost' || hostname === '127.0.0.1') return cb(null, true);
+        } catch {}
+        // Origem desconhecida: responde SEM headers CORS (o browser bloqueia a leitura)
+        return cb(null, false);
+    },
+    credentials: true
+}));
+
+app.use(express.json({ limit: '2mb' }));
 app.use(express.urlencoded({ extended: true }));
 
 // Servir arquivos estáticos
 app.use(express.static(path.join(__dirname)));
 
 // ============================================
+// Autenticação + Rate limiting
+// ============================================
+// /health fica público (monitoramento)
+app.get('/health', (req, res) => {
+    let dbOk = false;
+    try { dbOk = !!db.prepare('SELECT 1').get(); } catch {}
+    res.json({ status: dbOk ? 'ok' : 'degraded', db: dbOk, uptime: process.uptime(), timestamp: new Date().toISOString() });
+});
+
+app.use('/api/auth', authLimiter, authRoutes);
+app.use('/api/ai', aiLimiter);
+// Todas as rotas /api/* exigem JWT (definidas abaixo deste ponto)
+app.use('/api', globalLimiter, requireAuth);
+// /webhook/* permanece público — a Meta precisa alcançá-lo sem JWT
+
+// ============================================
 // Helper Functions - Database
 // ============================================
 
-function getCredentials() {
-    return db.prepare('SELECT * FROM credentials ORDER BY received_at DESC').all();
+function getCredentials(userId = null) {
+    const rows = userId
+        ? db.prepare('SELECT * FROM credentials WHERE user_id IS NULL OR user_id = ? ORDER BY received_at DESC').all(userId)
+        : db.prepare('SELECT * FROM credentials ORDER BY received_at DESC').all();
+    return rows.map(decryptMetaCredRow);
 }
 
-function addCredential(cred) {
+function decryptMetaCredRow(row) {
+    if (!row) return row;
+    try {
+        row.access_token = decryptSecret(row.access_token);
+        if (row.app_secret !== null && row.app_secret !== undefined) {
+            row.app_secret = decryptSecret(row.app_secret);
+        }
+    } catch (err) {
+        console.error('Falha ao descriptografar credencial', row.id, '-', err.message);
+    }
+    return row;
+}
+
+function addCredential(cred, userId = null) {
     const stmt = db.prepare(`
-        INSERT INTO credentials (name, access_token, app_id, app_secret, campaign_id, account_id, expires_at, scopes, token_type, is_valid)
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+        INSERT INTO credentials (name, access_token, app_id, app_secret, campaign_id, account_id, expires_at, scopes, token_type, is_valid, user_id)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
     `);
     const result = stmt.run(
         cred.name, 
-        cred.access_token, 
+        encryptSecret(cred.access_token), 
         cred.app_id, 
-        cred.app_secret, 
+        cred.app_secret ? encryptSecret(cred.app_secret) : null, 
         cred.campaign_id, 
         cred.account_id,
         cred.expires_at || null,
         cred.scopes || null,
         cred.token_type || null,
-        cred.is_valid ? 1 : 0
+        cred.is_valid ? 1 : 0,
+        userId
     );
     return { id: result.lastInsertRowid, ...cred };
 }
@@ -169,15 +232,15 @@ function deleteCredential(id) {
 }
 
 function getLatestCredential() {
-    return db.prepare('SELECT * FROM credentials ORDER BY received_at DESC LIMIT 1').get();
+    return decryptMetaCredRow(db.prepare('SELECT * FROM credentials ORDER BY received_at DESC LIMIT 1').get());
 }
 
 function getCredentialById(id) {
-    return db.prepare('SELECT * FROM credentials WHERE id = ?').get(id);
+    return decryptMetaCredRow(db.prepare('SELECT * FROM credentials WHERE id = ?').get(id));
 }
 
 function getValidCredentials() {
-    return db.prepare('SELECT * FROM credentials WHERE is_valid = 1 ORDER BY received_at DESC').all();
+    return db.prepare('SELECT * FROM credentials WHERE is_valid = 1 ORDER BY received_at DESC').all().map(decryptMetaCredRow);
 }
 
 function updateCredential(id, updates) {
@@ -206,12 +269,12 @@ function setActiveCredential(id) {
 
 // Get the active access token (from valid credential)
 function getActiveAccessToken() {
-    const cred = db.prepare('SELECT * FROM credentials WHERE is_valid = 1 ORDER BY received_at DESC LIMIT 1').get();
+    const cred = decryptMetaCredRow(db.prepare('SELECT * FROM credentials WHERE is_valid = 1 ORDER BY received_at DESC LIMIT 1').get());
     return cred?.access_token || null;
 }
 
 function getActiveCredential() {
-    return db.prepare('SELECT * FROM credentials WHERE is_valid = 1 ORDER BY received_at DESC LIMIT 1').get();
+    return decryptMetaCredRow(db.prepare('SELECT * FROM credentials WHERE is_valid = 1 ORDER BY received_at DESC LIMIT 1').get());
 }
 
 // Validate token with Meta and check ad accounts access
@@ -371,23 +434,33 @@ async function fetchAdInsights(accessToken, adId, datePreset = 'last_30d') {
 // Helper Functions - NVIDIA API
 // ============================================
 
+function decryptNvidiaCredRow(row) {
+    if (!row) return row;
+    try {
+        row.api_key = decryptSecret(row.api_key);
+    } catch (err) {
+        console.error('Falha ao descriptografar credencial NVIDIA', row.id, '-', err.message);
+    }
+    return row;
+}
+
 function getActiveNvidiaCredential() {
-    return db.prepare('SELECT * FROM nvidia_credentials WHERE is_active = 1 ORDER BY created_at DESC LIMIT 1').get();
+    return decryptNvidiaCredRow(db.prepare('SELECT * FROM nvidia_credentials WHERE is_active = 1 ORDER BY created_at DESC LIMIT 1').get());
 }
 
 function getNvidiaCredentialById(id) {
-    return db.prepare('SELECT * FROM nvidia_credentials WHERE id = ?').get(id);
+    return decryptNvidiaCredRow(db.prepare('SELECT * FROM nvidia_credentials WHERE id = ?').get(id));
 }
 
-function addNvidiaCredential(cred) {
+function addNvidiaCredential(cred, userId = null) {
     // Deactivate all others
     db.prepare('UPDATE nvidia_credentials SET is_active = 0').run();
     
     const stmt = db.prepare(`
-        INSERT INTO nvidia_credentials (name, api_key, api_id, model, is_active)
-        VALUES (?, ?, ?, ?, 1)
+        INSERT INTO nvidia_credentials (name, api_key, api_id, model, is_active, user_id)
+        VALUES (?, ?, ?, ?, 1, ?)
     `);
-    const result = stmt.run(cred.name, cred.api_key, cred.api_id || null, cred.model || 'nvidia/nemotron-3-ultra-550b-a55b');
+    const result = stmt.run(cred.name, encryptSecret(cred.api_key), cred.api_id || null, cred.model || 'nvidia/nemotron-3-ultra-550b-a55b', userId);
     return { id: result.lastInsertRowid, ...cred, is_active: 1 };
 }
 
@@ -666,7 +739,7 @@ app.post('/webhook/meta-credentials', async (req, res) => {
             scopes: validation.scopes ? JSON.stringify(validation.scopes) : null,
             token_type: validation.token_type || null,
             is_valid: 1 // First valid credential becomes active
-        });
+        }, req.user ? req.user.id : null);
         
         // If this is the first valid credential, mark as active
         const validCreds = getValidCredentials();
@@ -687,7 +760,7 @@ app.post('/webhook/meta-credentials', async (req, res) => {
 });
 
 app.get('/api/credentials', (req, res) => {
-    const credentials = getCredentials();
+    const credentials = getCredentials(req.user ? req.user.id : null);
     res.json({
         count: credentials.length,
         credentials: credentials.map(cred => ({
@@ -698,6 +771,7 @@ app.get('/api/credentials', (req, res) => {
             account_id: cred.account_id,
             is_valid: cred.is_valid === 1,
             received_at: cred.received_at
+            // access_token nunca é exposto pela API
         }))
     });
 });
@@ -843,7 +917,7 @@ app.post('/api/nvidia/credentials', async (req, res) => {
             api_id: api_id || null,
             model: model || 'nvidia/nemotron-3-ultra-550b-a55b',
             name: name || 'NVIDIA AI Principal'
-        });
+        }, req.user ? req.user.id : null);
         
         res.json({
             success: true,
@@ -2670,13 +2744,14 @@ ${sections.length > 0
 
 // Webhook verification
 app.get('/webhook', (req, res) => {
-    const VERIFY_TOKEN = 'meta_webhook_verify_token_' + Date.now();
+    // Token FIXO via env — regenerar em cada restart quebrava a verificação da Meta
+    const VERIFY_TOKEN = process.env.META_WEBHOOK_VERIFY_TOKEN;
     const mode = req.query['hub.mode'];
     const token = req.query['hub.verify_token'];
     const challenge = req.query['hub.challenge'];
     
     if (mode && token) {
-        if (mode === 'subscribe' && token === VERIFY_TOKEN) {
+        if (mode === 'subscribe' && VERIFY_TOKEN && token === VERIFY_TOKEN) {
             console.log('Webhook verificado com sucesso!');
             res.status(200).send(challenge);
         } else {
@@ -2687,12 +2762,28 @@ app.get('/webhook', (req, res) => {
     }
 });
 
+// ============================================
+// Migração de secrets legados (plaintext -> AES-256-GCM)
+// ============================================
+if (hasEncryptionKey()) {
+    const { meta, nvidia } = encryptLegacySecrets(db);
+    if (meta || nvidia) {
+        console.log(`🔒 Secrets legados criptografados at-rest: ${meta} Meta, ${nvidia} NVIDIA`);
+    }
+} else {
+    console.warn('⚠️  MASTER_ENCRYPTION_KEY não configurada — secrets ficarão em plaintext no banco.');
+    console.warn('    Configure o .env (ver .env.example) e reinicie para criptografar automaticamente.');
+}
+
 app.listen(PORT, () => {
     console.log(`Servidor rodando na porta ${PORT}`);
     console.log(`Endpoint de credenciais: POST /webhook/meta-credentials`);
     console.log(`Endpoint de verificação: GET /api/credentials`);
     console.log(`Meta Graph API: ${GRAPH_API_BASE}`);
     console.log(`Database: ${DB_PATH}`);
+    console.log(`Auth JWT: ${process.env.JWT_SECRET ? 'ATIVO' : '❌ JWT_SECRET ausente — /api retornará 503'}`);
+    console.log(`Crypto at-rest: ${hasEncryptionKey() ? 'ATIVA (AES-256-GCM)' : '⚠️ inativa'}`);
+    console.log(`Webhook verify token: ${process.env.META_WEBHOOK_VERIFY_TOKEN ? 'fixo via env ✔' : '❌ META_WEBHOOK_VERIFY_TOKEN ausente'}`);
 });
 
 module.exports = app;

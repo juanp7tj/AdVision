@@ -26,6 +26,11 @@ async function initializeApp() {
     setupModal();
     setupPageNavigation();
     setupAccountSelectors();
+    setupLogin();
+
+        const authenticated = await ensureAuthenticated();
+    if (!authenticated) return; // overlay de login visível; app inicializa pós-reload
+
     await loadSavedCredentials();
     await checkConnectionStatus();
     
@@ -229,7 +234,7 @@ async function saveSettings() {
     };
     
     try {
-        const response = await fetch(`${config.apiUrl}/webhook/meta-credentials`, {
+        const response = await authFetch(`${config.apiUrl}/webhook/meta-credentials`, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify(credentials)
@@ -238,11 +243,10 @@ async function saveSettings() {
         const data = await response.json();
         
         if (data.success) {
-            // Save to localStorage for persistence
-            localStorage.setItem('advision_access_token', accessToken);
-            localStorage.setItem('advision_app_id', appId);
+            // Secrets NÃO vão para localStorage — o servidor guarda criptografado (Fase 02)
             localStorage.setItem('advision_account_id', accountId);
             localStorage.setItem('advision_cred_name', name);
+            localStorage.removeItem('advision_access_token'); // limpa exposição legada
             
             showNotification(`Configurações salvas! ${data.credential?.accounts_count || 0} conta(s) encontrada(s).`, 'success');
             await loadSavedCredentials();
@@ -287,7 +291,7 @@ async function saveNvidiaSettings() {
     btn.textContent = 'Salvando...';
     
     try {
-        const response = await fetch(config.apiUrl + '/api/nvidia/credentials', {
+        const response = await authFetch(config.apiUrl + '/api/nvidia/credentials', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify(nvidiaConfig)
@@ -328,7 +332,7 @@ async function validateNvidiaConnection() {
     text.textContent = 'Validando conexão com NVIDIA API...';
     
     try {
-        const response = await fetch(config.apiUrl + '/api/nvidia/validate', {
+        const response = await authFetch(config.apiUrl + '/api/nvidia/validate', {
             method: 'POST'
         });
         
@@ -383,7 +387,7 @@ async function submitCredentials(e) {
     };
     
     try {
-        const response = await fetch(`${config.apiUrl}/webhook/meta-credentials`, {
+        const response = await authFetch(`${config.apiUrl}/webhook/meta-credentials`, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify(credentials)
@@ -415,7 +419,7 @@ async function submitCredentials(e) {
 
 async function loadSavedCredentials() {
     try {
-        const response = await fetch(`${config.apiUrl}/api/credentials`);
+        const response = await authFetch(`${config.apiUrl}/api/credentials`);
         const data = await response.json();
         // Map backend fields to frontend expected fields
         state.credentials = (data.credentials || []).map(cred => ({
@@ -460,7 +464,7 @@ async function deleteCredential(id) {
     if (!confirm('Tem certeza que deseja remover esta credencial?')) return;
     
     try {
-        const response = await fetch(`${config.apiUrl}/api/credentials/${id}`, {
+        const response = await authFetch(`${config.apiUrl}/api/credentials/${id}`, {
             method: 'DELETE'
         });
         
@@ -478,7 +482,7 @@ async function deleteCredential(id) {
 
 async function activateCredential(id) {
     try {
-        const response = await fetch(`${config.apiUrl}/api/credentials/${id}/activate`, {
+        const response = await authFetch(`${config.apiUrl}/api/credentials/${id}/activate`, {
             method: 'POST'
         });
         
@@ -547,7 +551,7 @@ async function loadDashboardData() {
 
 async function loadAccounts() {
     try {
-        const response = await fetch(`${config.apiUrl}/api/accounts`);
+        const response = await authFetch(`${config.apiUrl}/api/accounts`);
         const data = await response.json();
         
         if (!data.success) {
@@ -596,7 +600,7 @@ async function selectAccount(accountId) {
     }
     
     try {
-        const response = await fetch(`${config.apiUrl}/api/account/select`, {
+        const response = await authFetch(`${config.apiUrl}/api/account/select`, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ account_id: accountId })
@@ -671,7 +675,7 @@ async function loadCampaigns() {
     }
     
     try {
-        const response = await fetch(`${config.apiUrl}/api/campaigns?account_id=${state.selectedAccountId}`);
+        const response = await authFetch(`${config.apiUrl}/api/campaigns?account_id=${state.selectedAccountId}`);
         const data = await response.json();
         
         if (!data.success) {
@@ -717,7 +721,7 @@ async function loadCampaignMetrics() {
     
     for (const campaign of state.campaigns) {
         try {
-            const response = await fetch(`${config.apiUrl}/api/campaigns/${campaign.id}/metrics?date_preset=${metaDatePreset}`);
+            const response = await authFetch(`${config.apiUrl}/api/campaigns/${campaign.id}/metrics?date_preset=${metaDatePreset}`);
             
             // Handle 404 (no data for this period) gracefully - don't spam console
             if (response.status === 404) {
@@ -1339,7 +1343,7 @@ async function updateTopAdsTable() {
         
         for (const campaign of state.campaigns) {
             try {
-                const response = await fetch(`${config.apiUrl}/api/ads?campaign_id=${campaign.id}&date_preset=${metaDatePreset}`);
+                const response = await authFetch(`${config.apiUrl}/api/ads?campaign_id=${campaign.id}&date_preset=${metaDatePreset}`);
                 const data = await response.json();
                 if (data.success && data.ads) {
                     // Add campaign name to each ad
@@ -1383,7 +1387,7 @@ async function loadReportsList() {
     if (!tbody) return;
     
     try {
-        const res = await fetch(config.apiUrl + '/api/ai/executions');
+        const res = await authFetch(config.apiUrl + '/api/ai/executions');
         const data = await res.json();
         
         if (!data.success || !data.executions || data.executions.length === 0) {
@@ -1403,7 +1407,7 @@ async function loadReportsList() {
                 'maximum': 'Máximo (todo histórico)'
             }[exec.period] || exec.period;
             
-            const accountName = exec.account_name || exec.account_id;
+            const accountName = escapeHtml(exec.account_name || exec.account_id);
             const status = exec.status || 'completed';
             const statusClass = status === 'completed' ? 'status-active' : (status === 'running' ? 'status-processing' : 'status-paused');
             
@@ -1436,8 +1440,8 @@ async function loadSettings() {
             return `
                 <div class="credentials-card">
                     <div class="credentials-info">
-                        <h3>${cred.name} ${isValid ? '<span class="status-badge status-active" style="font-size: 0.7rem; margin-left: 8px;">Ativa</span>' : '<span class="status-badge status-paused" style="font-size: 0.7rem; margin-left: 8px;">Inativa</span>'}</h3>
-                        <p>App ID: ${cred.appId} • ${cred.accountId || 'Todas as contas'}</p>
+                        <h3>${escapeHtml(cred.name)} ${isValid ? '<span class="status-badge status-active" style="font-size: 0.7rem; margin-left: 8px;">Ativa</span>' : '<span class="status-badge status-paused" style="font-size: 0.7rem; margin-left: 8px;">Inativa</span>'}</h3>
+                        <p>App ID: ${escapeHtml(cred.appId)} • ${escapeHtml(cred.accountId || 'Todas as contas')}</p>
                     </div>
                     <div style="display: flex; gap: 8px;">
                         ${!isValid ? `<button class="btn-submit" onclick="activateCredential('${cred.id}')" style="padding: 4px 12px; font-size: 0.8rem;">Ativar</button>` : ''}
@@ -1448,17 +1452,18 @@ async function loadSettings() {
         }).join('');
     }
     
-    // Load saved settings
+    // Load saved settings (sem secrets: token vive no servidor, criptografado)
     try {
-        const token = localStorage.getItem('advision_access_token');
+        localStorage.removeItem('advision_access_token'); // migração: remove exposição legada
         const appId = localStorage.getItem('advision_app_id');
         const accountId = localStorage.getItem('advision_account_id');
         const credName = localStorage.getItem('advision_cred_name');
         
-        if (token) document.getElementById('settings-access-token').value = token;
         if (appId) document.getElementById('settings-app-id').value = appId;
         if (accountId) document.getElementById('settings-account-id').value = accountId;
         if (credName) document.getElementById('settings-cred-name').value = credName;
+        const tokenHint = document.getElementById('settings-access-token');
+        if (tokenHint) tokenHint.placeholder = 'Token gerenciado pelo servidor (criptografado). Cole aqui apenas para substituir.';
     } catch (e) {
         console.log('No saved settings');
     }
@@ -1504,7 +1509,7 @@ async function generateAIAnalysis() {
     btn.innerHTML = '<span>⏳</span><span>Gerando análise...</span>';
     
     try {
-        const response = await fetch(config.apiUrl + '/api/ai/analyze', {
+        const response = await authFetch(config.apiUrl + '/api/ai/analyze', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({
@@ -1545,13 +1550,13 @@ async function showAIAnalysisResults(executionId, report) {
             </div>
             <div class="modal-body" style="padding: var(--spacing-xl);">
                 <div style="margin-bottom: var(--spacing-xl);">
-                    <h3 style="color: var(--neon-green); margin-bottom: var(--spacing-sm);">${report.title || 'Análise de Performance'}</h3>
-                    <p style="color: var(--text-secondary);">Período: ${report.period} | Conta: ${report.account_name}</p>
+                    <h3 style="color: var(--neon-green); margin-bottom: var(--spacing-sm);">${escapeHtml(report.title) || 'Análise de Performance'}</h3>
+                    <p style="color: var(--text-secondary);">Período: ${escapeHtml(report.period)} | Conta: ${escapeHtml(report.account_name)}</p>
                 </div>
                 
                 <div style="background: var(--card-bg); border: 1px solid var(--border-color); border-radius: var(--radius-lg); padding: var(--spacing-lg); margin-bottom: var(--spacing-lg);">
                     <h4 style="color: var(--neon-green); margin-bottom: var(--spacing-md);">Resumo Executivo</h4>
-                    <div style="color: var(--white); line-height: 1.6;">${report.executive_summary || 'Análise em processamento...'}</div>
+                    <div style="color: var(--white); line-height: 1.6;">${sanitizeRichHtml(report.executive_summary) || 'Análise em processamento...'}</div>
                 </div>
                 
                 <div id="ai-report-sections">
@@ -1611,7 +1616,7 @@ function renderMetrics(metrics) {
 
 async function downloadAIReport(executionId) {
     try {
-        const response = await fetch(config.apiUrl + '/api/ai/report/' + executionId + '/download');
+        const response = await authFetch(config.apiUrl + '/api/ai/report/' + executionId + '/download');
         if (response.ok) {
             const blob = await response.blob();
             const url = window.URL.createObjectURL(blob);
@@ -1700,11 +1705,138 @@ document.head.appendChild(style);
 function escapeHtml(text) {
     if (text === null || text === undefined) return '';
     return String(text)
-        .replace(/&/g, '&')
-        .replace(/</g, '<')
-        .replace(/>/g, '>')
-        .replace(/"/g, '"')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
         .replace(/'/g, '&#039;');
+}
+
+// Sanitiza HTML dinâmico (saída da IA, conteúdo rico) permitindo formatação básica
+function sanitizeRichHtml(html) {
+    if (!html) return '';
+    if (typeof DOMPurify === 'undefined') return escapeHtml(html); // fallback seguro
+    return DOMPurify.sanitize(String(html), { USE_PROFILES: { html: true } });
+}
+
+// =======================================================
+// Autenticação (JWT em sessionStorage — NUNCA localStorage)
+// =======================================================
+
+const AUTH_TOKEN_KEY = 'advision_jwt';
+
+function getAuthToken() {
+    return sessionStorage.getItem(AUTH_TOKEN_KEY);
+}
+
+async function authFetch(url, options = {}) {
+    const token = getAuthToken();
+    const headers = { ...(options.headers || {}) };
+    if (token && !headers['Authorization']) {
+        headers['Authorization'] = 'Bearer ' + token;
+    }
+    const response = await fetch(url, { ...options, headers });
+    if (response.status === 401 && !String(url).includes('/api/auth/')) {
+        logoutToLoginScreen('Sessão expirada. Faça login novamente.');
+    }
+    return response;
+}
+
+function logoutToLoginScreen(message) {
+    sessionStorage.removeItem(AUTH_TOKEN_KEY);
+    showLoginOverlay(message || null);
+}
+
+async function ensureAuthenticated() {
+    const token = getAuthToken();
+    if (token) {
+        try {
+            const res = await authFetch(config.apiUrl + '/api/auth/me', {
+                headers: { 'Authorization': 'Bearer ' + token }
+            });
+            if (res.ok) return true;
+        } catch (e) { /* servidor inacessível: tenta login igualmente */ }
+    }
+    showLoginOverlay(null);
+    return false;
+}
+
+function showLoginOverlay(message, mode = 'login') {
+    const overlay = document.getElementById('login-overlay');
+    const errorEl = document.getElementById('login-error');
+    const submitBtn = document.getElementById('login-submit');
+    const hintEl = document.getElementById('login-mode-hint');
+    if (!overlay) return;
+    if (message) {
+        errorEl.textContent = message;
+        errorEl.classList.remove('hidden');
+    } else {
+        errorEl.classList.add('hidden');
+    }
+    if (mode === 'register') {
+        submitBtn.textContent = 'Criar acesso de administrador';
+        hintEl.textContent = 'Nenhum usuário existe ainda. O primeiro cadastro torna-se administrador.';
+        document.getElementById('login-password').setAttribute('autocomplete', 'new-password');
+    } else {
+        submitBtn.textContent = 'Entrar';
+        hintEl.textContent = 'Use suas credenciais para acessar.';
+        document.getElementById('login-password').setAttribute('autocomplete', 'current-password');
+    }
+    overlay.classList.remove('hidden');
+}
+
+function hideLoginOverlay() {
+    const overlay = document.getElementById('login-overlay');
+    if (overlay) overlay.classList.add('hidden');
+}
+
+function setupLogin() {
+    const form = document.getElementById('login-form');
+    if (!form) return;
+    form.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const errorEl = document.getElementById('login-error');
+        const submitBtn = document.getElementById('login-submit');
+        const email = document.getElementById('login-email').value.trim();
+        const password = document.getElementById('login-password').value;
+        errorEl.classList.add('hidden');
+        submitBtn.disabled = true;
+
+        try {
+            let res = await authFetch(config.apiUrl + '/api/auth/login', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ email, password })
+            });
+            let data = await res.json().catch(() => ({}));
+
+            // Bootstrap: nenhum usuário registrado -> oferece cadastro inicial
+            if (res.status === 404 && data.no_users) {
+                res = await authFetch(config.apiUrl + '/api/auth/register', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ email, password })
+                });
+                data = await res.json().catch(() => ({}));
+            }
+
+            if (res.ok && data.token) {
+                sessionStorage.setItem(AUTH_TOKEN_KEY, data.token);
+                hideLoginOverlay();
+                window.location.reload(); // reinicializa o app já autenticado
+                return;
+            }
+
+            errorEl.textContent = data.error || 'Falha na autenticação';
+            errorEl.classList.remove('hidden');
+            if (data.no_users) showLoginOverlay(data.error, 'register');
+        } catch (err) {
+            errorEl.textContent = 'Erro de conexão com o servidor';
+            errorEl.classList.remove('hidden');
+        } finally {
+            submitBtn.disabled = false;
+        }
+    });
 }
 
 function getAgentResult(report, agentId) {
@@ -1737,7 +1869,7 @@ async function loadAIAnalysis() {
     
     // Check status first
     try {
-        const statusRes = await fetch(config.apiUrl + '/api/ai/analysis/status?account_id=' + accountId + '&period=' + period);
+        const statusRes = await authFetch(config.apiUrl + '/api/ai/analysis/status?account_id=' + accountId + '&period=' + period);
         const statusData = await statusRes.json();
         
         if (statusData.has_analysis) {
@@ -1761,7 +1893,7 @@ async function loadAIAnalysisData(accountId, period) {
     showAIAnalysisLoading();
     
     try {
-        const res = await fetch(config.apiUrl + '/api/ai/analysis?account_id=' + accountId + '&period=' + period);
+        const res = await authFetch(config.apiUrl + '/api/ai/analysis?account_id=' + accountId + '&period=' + period);
         const data = await res.json();
         
         if (data.success) {
@@ -1803,7 +1935,7 @@ async function refreshAIAnalysis() {
     showAIAnalysisLoading();
     
     try {
-        const res = await fetch(config.apiUrl + '/api/ai/analysis/refresh', {
+        const res = await authFetch(config.apiUrl + '/api/ai/analysis/refresh', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ account_id: accountId, period: period })
@@ -1842,7 +1974,7 @@ async function pollAnalysisStatus(accountId, period, executionId) {
         }
         
         try {
-            const res = await fetch(config.apiUrl + '/api/ai/analysis/status?account_id=' + accountId + '&period=' + period);
+            const res = await authFetch(config.apiUrl + '/api/ai/analysis/status?account_id=' + accountId + '&period=' + period);
             const data = await res.json();
             
             if (data.has_analysis) {
@@ -1935,7 +2067,7 @@ function renderAIAnalysis(data) {
     // A. Diagnóstico Geral
     const diagnosisEl = document.getElementById('ai-diagnosis-general');
     if (diagnosisEl && report.executive_summary) {
-        diagnosisEl.innerHTML = report.executive_summary;
+        diagnosisEl.innerHTML = sanitizeRichHtml(report.executive_summary);
     }
     
     // B. Pontos Positivos
@@ -2247,7 +2379,7 @@ async function loadChatAccounts() {
     if (!select) return;
     
     try {
-        const res = await fetch(config.apiUrl + '/api/accounts');
+        const res = await authFetch(config.apiUrl + '/api/accounts');
         const data = await res.json();
         
         if (data.success && data.accounts.length > 0) {
@@ -2286,7 +2418,7 @@ async function loadChatSessions() {
     }
     
     try {
-        const res = await fetch(config.apiUrl + '/api/ai/chat/sessions?account_id=' + accountId);
+        const res = await authFetch(config.apiUrl + '/api/ai/chat/sessions?account_id=' + accountId);
         const data = await res.json();
         
         if (data.success && data.sessions.length > 0) {
@@ -2330,7 +2462,7 @@ async function startNewChat() {
     }
     
     try {
-        const res = await fetch(config.apiUrl + '/api/ai/chat/sessions', {
+        const res = await authFetch(config.apiUrl + '/api/ai/chat/sessions', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ account_id: accountId, period: period })
@@ -2353,7 +2485,7 @@ async function startNewChat() {
 
 async function openChatSession(sessionId) {
     try {
-        const res = await fetch(config.apiUrl + '/api/ai/chat/sessions/' + sessionId + '/messages');
+        const res = await authFetch(config.apiUrl + '/api/ai/chat/sessions/' + sessionId + '/messages');
         const data = await res.json();
         
         if (data.success) {
@@ -2441,7 +2573,7 @@ async function sendChatMessage() {
     showTypingIndicator(true);
     
     try {
-        const res = await fetch(config.apiUrl + '/api/ai/chat/sessions/' + chatState.currentSessionId + '/messages', {
+        const res = await authFetch(config.apiUrl + '/api/ai/chat/sessions/' + chatState.currentSessionId + '/messages', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ message: message })
@@ -2482,7 +2614,7 @@ async function deleteChatSession(sessionId) {
     if (!confirm('Excluir esta conversa?')) return;
     
     try {
-        const res = await fetch(config.apiUrl + '/api/ai/chat/sessions/' + sessionId, {
+        const res = await authFetch(config.apiUrl + '/api/ai/chat/sessions/' + sessionId, {
             method: 'DELETE'
         });
         const data = await res.json();

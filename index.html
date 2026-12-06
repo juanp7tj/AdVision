@@ -9,8 +9,31 @@
     <link rel="stylesheet" href="styles.css">
     <!-- Font for headings -->
     <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <!-- Sanitização de HTML vindo de fontes dinâmicas (anti-XSS) -->
+    <script src="https://cdn.jsdelivr.net/npm/dompurify@3.1.6/dist/purify.min.js" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
 </head>
 <body>
+    <!-- Login / Cadastro — exibido antes da autenticação JWT -->
+    <div id="login-overlay" class="login-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="login-title">
+        <div class="login-card">
+            <div class="sidebar-logo">AD<span>Vision</span></div>
+            <h2 id="login-title">Acesso ao painel</h2>
+            <form id="login-form" autocomplete="on">
+                <div class="form-group">
+                    <label class="form-label" for="login-email">E-mail</label>
+                    <input type="email" id="login-email" class="form-input" autocomplete="username" required>
+                </div>
+                <div class="form-group">
+                    <label class="form-label" for="login-password">Senha</label>
+                    <input type="password" id="login-password" class="form-input" autocomplete="current-password" required minlength="8">
+                </div>
+                <div id="login-error" class="login-error hidden" role="alert"></div>
+                <button type="submit" class="btn-submit" id="login-submit">Entrar</button>
+            </form>
+            <p class="form-hint" id="login-mode-hint">Use suas credenciais para acessar.</p>
+        </div>
+    </div>
+
     <div class="layout-container">
         <!-- Sidebar -->
         <aside class="sidebar" id="sidebar">
