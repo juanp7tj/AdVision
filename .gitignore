@@ -8,6 +8,8 @@ advision.db
 *.db.backup.*
 *.sqlite
 *.sqlite3
+*.db-shm
+*.db-wal
 
 # Environment & secrets
 .env
@@ -24,10 +26,14 @@ Thumbs.db
 .idea/
 .vscode/
 
-# Build & coverage (fases futuras)
+# Build & coverage
 dist/
 build/
 coverage/
 
 # OpenCode session artifacts
 .slim/
+
+# Workspace packages
+backend/node_modules/
+frontend/node_modules/

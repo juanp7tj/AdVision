@@ -1,0 +1,15 @@
+{
+  "name": "advision-frontend",
+  "version": "1.0.0",
+  "type": "module",
+  "scripts": {
+    "dev": "echo 'Frontend served by backend in current phase'",
+    "build": "echo 'No build step yet - static files served by backend'",
+    "test": "echo 'No tests yet'"
+  },
+  "dependencies": {},
+  "devDependencies": {},
+  "engines": {
+    "node": ">=20.0.0"
+  }
+}

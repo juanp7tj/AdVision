@@ -1,143 +1,193 @@
-# Meta Ads Info Hub
+# AD Vision — Meta Ads Intelligence Platform
 
-Site profissional para receber credenciais do Meta App e exibir informações das campanhas com interface moderna e responsiva.
+Plataforma SaaS de análise e gestão de tráfego pago Meta Ads com orquestração de 6 agentes IA (NVIDIA Nemotron) para insights automatizados, relatórios executivos e chat contextual.
 
-## 🎨 Design System
-
-Este projeto utiliza um sistema de design moderno com:
-
-- **Paleta de cores personalizada**: Roxo (#4400FF), Verde limão (#96CC00) e Branco claro (#C8CCD1)
-- **Tipografia refinada**: Space Grotesk para headers, Inter para body
-- **Layout responsivo**: Mobile-first com breakpoints otimizados
-- **Animações suaves**: Transições de 0.3s com easing customizado
-- **Componentes com estilo**: Cards, modals e botões com efeitos de hover
-
-> 💡 Consulte o arquivo `DESIGN_GUIDELINES.md` para detalhes completos sobre a paleta de cores, tipografia e padrões de design.
-
-## Estrutura
+## 🏗️ Arquitetura (Fase 03 — Estrutura Organizada)
 
 ```
-projeto-7/
-├── index.html              # Página principal
-├── styles.css              # Sistema de design CSS
-├── script.js               # Lógica JavaScript
-├── server.js               # Backend Node.js
-├── package.json            # Dependências
-├── DESIGN_GUIDELINES.md    # Diretrizes de design
-└── icone_alta_resolucao.png  # Ícone do site
+advision/
+├── .github/workflows/       # CI/CD (Fase 07)
+├── backend/                 # API Node.js/Express
+│   ├── src/
+│   │   ├── app.js           # Express setup + middleware + routes mount
+│   │   ├── server.js        # Entry point (listen)
+│   │   ├── config/          # Env validation, constants
+│   │   ├── database/        # SQLite connection + migrations
+│   │   ├── middleware/      # auth, rateLimit, validation, errorHandler, logger
+│   │   ├── routes/          # auth, credentials, accounts, campaigns, ads, metrics, nvidia, aiAnalysis, aiReports, chat, webhook
+│   │   ├── controllers/     # credential, campaign, metrics, ai, chat
+│   │   ├── services/        # credential, metaApi, nvidia, aiOrchestrator, analysisCache, chat
+│   │   ├── agents/          # 6 agentes IA (PRESERVADOS INTACTOS)
+│   │   └── utils/           # crypto, logger, errors, helpers, constants
+│   ├── tests/               # Unit + integration tests
+│   ├── package.json
+│   └── .env.example
+├── frontend/                # SPA Vanilla JS modular
+│   ├── src/
+│   │   ├── app.js           # Entry: router + store init + auth check
+│   │   ├── router.js        # Hash router + route guards
+│   │   ├── store/           # Pub/sub store (signals pattern)
+│   │   ├── services/        # api, auth, storage (NO secrets)
+│   │   ├── hooks/           # useCampaigns, useMetrics, useAIAnalysis, useChat
+│   │   ├── components/      # KPICard, CampaignRow, Chart, Modal, Toast, Table, Sidebar, Select, Button, Input, Chip
+│   │   ├── pages/           # Dashboard, Campaigns, Analyses, Chat, Reports, Settings
+│   │   ├── layouts/         # MainLayout
+│   │   ├── utils/           # sanitize, format, dom, date
+│   │   └── assets/          # tokens.css, base.css, components.css, layout.css, pages.css, themes.css
+│   ├── public/index.html    # Shell mínimo
+│   └── package.json
+├── database/
+│   └── migrations/          # Versionadas (001_initial_schema.js ...)
+├── scripts/                 # Utilitários (audit_secrets, check_*, migrate_*)
+├── tests/
+│   ├── integration/         # Supertest + SQLite :memory:
+│   └── e2e/                 # Playwright
+├── docs/                    # DESIGN_GUIDELINES, DESIGN_IMPROVEMENTS, SECURITY_INCIDENT
+├── package.json             # Root workspace (npm workspaces)
+├── .gitignore
+├── .env.example
+├── PLANEJAMENTO_TECNICO.md
+└── advision.db              # SQLite (gitignored)
 ```
 
-## Como usar
+## 🚀 Como executar (Desenvolvimento)
 
-### 1. Instalar dependências
+### 1. Instalar dependências (root + workspaces)
 
 ```bash
 npm install
+# ou
+npm ci
 ```
 
-### 2. Iniciar o servidor
+Isso instala `backend/dependencies` + `frontend/dependencies` + `root devDependencies` via npm workspaces.
+
+### 2. Configurar variáveis de ambiente
 
 ```bash
-npm start
+cp backend/.env.example backend/.env
+# Edite backend/.env com suas chaves reais
+```
+
+Variáveis obrigatórias:
+- `MASTER_ENCRYPTION_KEY` — 32 bytes base64 (`node -e "console.log(require('crypto').randomBytes(32).toString('base64'))"`)
+- `JWT_SECRET` — 48 bytes base64 (`node -e "console.log(require('crypto').randomBytes(48).toString('base64'))"`)
+- `META_WEBHOOK_VERIFY_TOKEN` — token fixo para webhook Meta
+- `FRONTEND_ORIGIN` — ex: `http://localhost:3000`
+- `NVIDIA_COST_PER_MILLION_TOKENS` — ex: `0.90`
+
+### 3. Migrar banco (segurança + schema)
+
+```bash
+npm run migrate:security
 # ou
-node server.js
+npm run migrate:security --workspace=backend
 ```
 
-### 3. Acessar no navegador
+Cria tabela `users`, colunas `user_id` nas tabelas de dados, e criptografa secrets legados.
 
-Abra `http://localhost:3000`
+### 4. Iniciar em modo desenvolvimento
 
-## Arquitetura do Design
-
-### Componentes Principais
-
-1. **Header** - Título com gradiente e subtítulo informativo
-2. **Cards de Recebimento** - Seção inicial com features destacadas
-3. **Dashboard de Métricas** - Cards de KPIs (Impressões, Cliques, Gasto, CTR)
-4. **Tabela de Análise de Custos** - Análise detalhada por campanha
-5. **Modal de Credenciais** - Formulário responsivo para inserção
-
-### Sistema de Cores
-
-| Variável | Hex | Uso |
-|----------|-----|-----|
-| `--color-primary` | #4400FF | Botões, gradientes, acentos |
-| `--color-accent` | #96CC00 | Valores positivos, highlights |
-| `--color-text` | #C8CCD1 | Texto principal |
-| `--color-bg` | #0f0f1a | Background escuro |
-
-### Animações
-
-- **Fade in up**: Elementos aparecem com suavidade
-- **Hover effects**: Cards e botões com transformações sutis
-- **Modal transitions**: Fade e scale para abertura/fechamento
-- **Staggered animations**: Elementos aparecem em sequência
-
-## Fluxo do Meta App
-
-O Meta App envia credenciais para o endpoint:
-```
-POST http://localhost:3000/webhook/meta-credentials
+```bash
+npm run dev
 ```
 
-### Formato esperado:
+Sobe backend (nodemon) na porta 3000 servindo frontend estático.
 
-```json
-{
-    "access_token": "seu_access_token_aqui",
-    "app_id": "123456789",
-    "campaign_id": "987654321",
-    "account_id": "111222333"
-}
+### 5. Acessar
+
+```
+http://localhost:3000
 ```
 
-## Configuração do Meta App
+Login inicial: **primeiro usuário cadastrado vira admin** (bootstrap).
 
-1. No Meta Developer, configure o webhook
-2. Endpoint: `http://seu-dominio.com/webhook/meta-credentials`
-3. Eventos: `app_installed`, `token_refreshed`
-4. Verify Token: `meta_webhook_verify_token_`
+## 📦 Scripts Principais
 
-## Endpoints disponíveis
+| Comando | Descrição |
+|---------|-----------|
+| `npm run dev` | Dev: backend (nodemon) + frontend (servido pelo backend) |
+| `npm start` | Produção: `node backend/src/server.js` |
+| `npm run build` | Build (futuro: Vite/esbuild frontend) |
+| `npm test` | Unit + Integration (vitest) |
+| `npm run test:e2e` | E2E (Playwright) |
+| `npm run migrate:security` | Migração users + user_id + crypto legacy |
+| `npm run migrate` | Runner de migrações versionadas (Fase 06) |
 
-| Endpoint | Método | Descrição |
-|----------|--------|-----------|
-| `/webhook/meta-credentials` | POST | Receber credenciais do Meta App |
-| `/api/credentials` | GET | Listar credenciais recebidas |
-| `/api/validate-meta-credentials` | POST | Validar access token |
+## 🔐 Segurança (Fase 02 implementada)
 
-## Melhorias de UX Implementadas
+- **JWT HS256** — `jsonwebtoken` + `bcryptjs` (pure-JS). Rotas `/api/auth/*` públicas; `/api/*` exigem Bearer token.
+- **Criptografia at-rest AES-256-GCM** — tokens Meta + chaves NVIDIA criptografados no SQLite (`enc:v1:` prefix). Auto-encrypt no boot se `MASTER_ENCRYPTION_KEY` presente.
+- **Rate limiting** — 100 req/min global `/api`, 10/min `/api/auth`, 30/min `/api/ai`.
+- **CORS restrito** — Allowlist `FRONTEND_ORIGIN` + localhost/127.0.0.1 dev.
+- **Helmet** — Headers de segurança (CSP off temporário por handlers inline).
+- **Webhook token fixo** — `META_WEBHOOK_VERIFY_TOKEN` via env (não `Date.now()`).
+- **XSS corrigido** — `escapeHtml` com entidades reais + `DOMPurify` para HTML da IA.
+- **JWT em sessionStorage** — **NUNCA localStorage**; wrapper `authFetch` injeta header + redirect 401.
 
-✅ **Feedback visual instantâneo** com toast notifications
-✅ **Loading states** com spinner animado
-✅ **Keyboard navigation** (ESC para fechar modal)
-✅ **Click outside** para fechar modais
-✅ **Estados de erro** claros e amigáveis
-✅ **Formatação automática** de números e moedas
+## 🌐 Endpoints Principais
 
-## Responsividade
+| Endpoint | Método | Auth | Descrição |
+|----------|--------|------|-----------|
+| `/health` | GET | ❌ | Health check (db, uptime) |
+| `/api/auth/register` | POST | ❌* | Registro (1º user = admin) |
+| `/api/auth/login` | POST | ❌ | Login → JWT |
+| `/api/auth/me` | GET | ✅ | Usuário autenticado |
+| `/api/credentials` | GET | ✅ | Listar credenciais Meta (sem tokens) |
+| `/api/credentials` | POST | ✅ | Criar credencial Meta |
+| `/api/nvidia/credentials` | GET/POST | ✅ | CRUD credenciais NVIDIA |
+| `/api/accounts` | GET | ✅ | Contas de anúncios (Meta Graph) |
+| `/api/campaigns` | GET | ✅ | Campanhas da conta selecionada |
+| `/api/metrics/batch` | GET | ✅ | Métricas em lote (elimina N+1) |
+| `/api/ai/analysis` | POST | ✅ | Disparar análise 6 agentes |
+| `/api/ai/report/:id` | GET | ✅ | Relatório executivo |
+| `/api/ai/chat` | POST | ✅ | Chat contextual com IA |
+| `/webhook` | GET | ❌ | Verificação webhook Meta |
+| `/webhook/meta-credentials` | POST | ❌ | Recebe credenciais do Meta App |
 
-- **Mobile** (< 768px): Layout single column, botões grandes
-- **Tablet** (768px - 1024px): Cards em 2 colunas
-- **Desktop** (> 1024px): Layout completo com 4 cards de métrica
+*Após bootstrap, apenas admin registra novos usuários.
 
-## Personalização
+## 🧪 Testes (Fase 07)
 
-Para alterar as cores, modifique as variáveis CSS em `:root`:
+```bash
+# Unit + Integration (backend + frontend)
+npm test
 
-```css
-:root {
-  --color-primary: #4400FF;
-  --color-accent: #96CC00;
-  --color-text: #C8CCD1;
-  --color-bg: #0f0f1a;
-}
+# E2E (Playwright - headless Chromium)
+npm run test:e2e
 ```
 
-## Credenciais armazenadas
+Pirâmide alvo:
+- **Unit 50+** — utils, validators, formatters, crypto, hooks
+- **Integration 20** — routes, services, agents (mock NVIDIA)
+- **E2E 5** — login→dashboard→análise→chat→relatório
 
-Visível na seção "Credenciais Recebidas" da página principal.
+## 📋 Fases do Plano (Progresso)
+
+| Fase | Status | Descrição |
+|------|--------|-----------|
+| **01** | ✅ | Repo limpo, secrets rotacionados, git filter-branch, force-push |
+| **02** | ✅ | Auth JWT, crypto at-rest, rate limit, CORS, helmet, XSS fix |
+| **03** | 🔄 | **EM ANDAMENTO** — Organização arquivos, workspaces, limpeza |
+| **04** | ⏳ | Refatoração backend modular (server.js → módulos) |
+| **05** | ⏳ | Refatoração frontend modular (script.js → componentes/hooks) |
+| **06** | ⏳ | DB migrações versionadas, batch metrics, cache Redis-ready |
+| **07** | ⏳ | Testes automatizados, CI/CD, logs estruturados, health/metrics |
+| **08** | ⏳ | SaaS multi-tenant: orgs, onboarding, planos, admin, export |
+
+## 📄 Documentação
+
+- `PLANEJAMENTO_TECNICO.md` — Plano técnico completo 8 fases
+- `docs/DESIGN_GUIDELINES.md` — Sistema de design (cores, tipografia, componentes)
+- `docs/DESIGN_IMPROVEMENTS.md` — Melhorias UX/A11y planejadas
+- `docs/SECURITY_INCIDENT_2026-12-05.md` — Incidente secrets + rotação
+
+## ⚠️ Importante
+
+- **NUNCA commite `.env`** — já no `.gitignore`
+- **NUNCA commite `advision.db`** — contém secrets (mesmo criptografados)
+- **Rotacione credenciais expostas** — Meta tokens e NVIDIA keys antigos devem ser revogados nos respectivos consoles
 
 ---
 
-Desenvolvido com ❤️ para integração com Meta Ads API
+Desenvolvido com foco em segurança, modularidade e escalabilidade SaaS.
