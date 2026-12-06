@@ -8,7 +8,7 @@
  *   com aviso no boot) para não quebrar o app antes da configuração do .env.
  */
 
-const crypto = require('crypto');
+import crypto from 'crypto';
 
 const ALGO = 'aes-256-gcm';
 const PREFIX = 'enc:v1:';
@@ -115,7 +115,7 @@ function encryptLegacySecrets(db) {
     return { meta, nvidia };
 }
 
-module.exports = {
+export {
     encryptSecret,
     decryptSecret,
     isEncrypted,

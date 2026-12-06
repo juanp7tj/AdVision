@@ -5,9 +5,9 @@
  * - GET  /api/auth/me       — dados do usuário autenticado
  */
 
-const express = require('express');
-const bcrypt = require('bcryptjs');
-const { requireAuth, signToken } = require('../middleware/auth');
+import express from 'express';
+import bcrypt from 'bcryptjs';
+import { requireAuth, signToken } from '../middleware/auth.js';
 
 const router = express.Router();
 
@@ -73,7 +73,7 @@ router.post('/login', (req, res) => {
     const { email, password } = req.body || {};
 
     if (!usersTableExists(db)) {
-        return res.status(503).json({ success: false, error: 'Tabela users inexistente. Rode npm run migrate:security.', no_users: true });
+        return res.status(403).json({ success: false, error: 'Tabela users inexistente. Rode npm run migrate:security.', no_users: true });
     }
     if (countUsers(db) === 0) {
         return res.status(404).json({ success: false, error: 'Nenhum usuário registrado. Faça o cadastro inicial.', no_users: true });
@@ -102,4 +102,4 @@ router.get('/me', requireAuth, (req, res) => {
     res.json({ success: true, user });
 });
 
-module.exports = router;
+export default router;
